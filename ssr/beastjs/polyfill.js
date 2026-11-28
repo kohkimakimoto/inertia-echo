@@ -1,4 +1,4 @@
-// Minimal host polyfills for React 19 SSR inside slowjs (not Node, not a browser).
+// Minimal host polyfills for React 19 SSR inside beastjs (not Node, not a browser).
 // Evaluated before the IIFE SSR bundle.
 (function (g) {
   if (typeof g.console === "undefined") {

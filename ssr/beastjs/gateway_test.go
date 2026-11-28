@@ -1,4 +1,4 @@
-package slowjs_test
+package beastjs_test
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	"time"
 
 	inertia "github.com/kohkimakimoto/inertia-echo/v5"
-	"github.com/kohkimakimoto/inertia-echo/v5/ssr/slowjs"
+	"github.com/kohkimakimoto/inertia-echo/v5/ssr/beastjs"
 )
 
 const stubBundle = `
@@ -29,7 +29,7 @@ globalThis.renderPage = function (page) {
 `
 
 func TestGatewayDispatch(t *testing.T) {
-	g, err := slowjs.NewFromSource(stubBundle, slowjs.Config{PoolSize: 1})
+	g, err := beastjs.NewFromSource(stubBundle, beastjs.Config{PoolSize: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestGatewayDispatch(t *testing.T) {
 }
 
 func TestGatewaySkipWhenSsrDisabled(t *testing.T) {
-	g, err := slowjs.NewFromSource(stubBundle, slowjs.Config{PoolSize: 1})
+	g, err := beastjs.NewFromSource(stubBundle, beastjs.Config{PoolSize: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestGatewayPoolConcurrentFasterThanSerial(t *testing.T) {
 	}
 	runParallel := func(poolSize, n int) time.Duration {
 		t.Helper()
-		g, err := slowjs.NewFromSource(slowStubBundle, slowjs.Config{PoolSize: poolSize})
+		g, err := beastjs.NewFromSource(slowStubBundle, beastjs.Config{PoolSize: poolSize})
 		if err != nil {
 			t.Fatal(err)
 		}

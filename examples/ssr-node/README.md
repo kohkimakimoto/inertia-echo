@@ -9,7 +9,7 @@ gateway := ssrnodejs.NewGateway()
 renderer.SsrGateway = gateway
 ```
 
-For in-process SSR without Node, see [`examples/ssr-slowjs`](../ssr-slowjs).
+For in-process SSR without Node, see [`examples/ssr-beastjs`](../ssr-beastjs).
 
 ## Run
 

@@ -1,14 +1,14 @@
-# ssr/slowjs
+# ssr/beastjs
 
-In-process Inertia SSR gateway backed by [liustack/slowjs](https://github.com/liustack/slowjs).
+In-process Inertia SSR gateway backed by [liustack/beastjs](https://github.com/liustack/beastjs).
 
 ```go
 import (
 	inertia "github.com/kohkimakimoto/inertia-echo/v5"
-	ssrslowjs "github.com/kohkimakimoto/inertia-echo/v5/ssr/slowjs"
+	ssrbeastjs "github.com/kohkimakimoto/inertia-echo/v5/ssr/beastjs"
 )
 
-gateway, err := ssrslowjs.New(".build/ssr/ssr.js")
+gateway, err := ssrbeastjs.New(".build/ssr/ssr.js")
 if err != nil {
 	return err
 }
@@ -18,7 +18,7 @@ renderer.SsrGateway = gateway
 
 ### VM pool
 
-A slowjs `VM` is not safe for concurrent goroutines. The gateway keeps a **fixed pool** of warm VMs and lends one per `Dispatch` (buffered channel acquire/release).
+A beastjs `VM` is not safe for concurrent goroutines. The gateway keeps a **fixed pool** of warm VMs and lends one per `Dispatch` (buffered channel acquire/release).
 
 | `Config.PoolSize` | Behaviour |
 |---|---|
@@ -27,7 +27,7 @@ A slowjs `VM` is not safe for concurrent goroutines. The gateway keeps a **fixed
 | `N` | Up to `N` concurrent renders; memory ≈ `N ×` one VM |
 
 ```go
-gateway, err := ssrslowjs.New(".build/ssr/ssr.js", ssrslowjs.Config{
+gateway, err := ssrbeastjs.New(".build/ssr/ssr.js", ssrbeastjs.Config{
 	PoolSize: 4, // or 1 for lowest memory
 })
 ```
@@ -36,9 +36,9 @@ Tune with load tests: raise while SSR CPU is saturated and RSS stays acceptable;
 
 ## Frontend: thin entry + Vite IIFE
 
-Unlike the official Node path (`vite build --ssr`), slowjs needs a **client-environment IIFE** of a thin entry that exposes `globalThis.renderPage(page) -> { head, body }`.
+Unlike the official Node path (`vite build --ssr`), beastjs needs a **client-environment IIFE** of a thin entry that exposes `globalThis.renderPage(page) -> { head, body }`.
 
-Build with `vite build --mode ssr` (not `--ssr`). Full example: [`examples/ssr-slowjs`](../../examples/ssr-slowjs).
+Build with `vite build --mode ssr` (not `--ssr`). Full example: [`examples/ssr-beastjs`](../../examples/ssr-beastjs).
 
 ```ts
 // vite.config.ts (excerpt)
@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
               format: 'iife',
               entryFileNames: 'ssr.js',
               inlineDynamicImports: true,
-              name: 'InertiaSlowSSR',
+              name: 'InertiaBeastSSR',
             },
           }
         : { input: ['resources/js/app.tsx'] },

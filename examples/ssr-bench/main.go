@@ -36,12 +36,12 @@ type benchRow struct {
 func main() {
 	iters := flag.Int("n", 200, "render iterations after warmup")
 	warmup := flag.Int("warmup", 20, "warmup renders (not timed)")
-	engineFlag := flag.String("engine", "all", "slowjs | node | all")
+	engineFlag := flag.String("engine", "all", "beastjs | node | all")
 	isolated := flag.Bool("isolated", true, "when -engine=all, run each engine in a fresh process")
-	bundleFlag := flag.String("bundle", "", "slowjs SSR IIFE path (default: ../ssr-slowjs/.build/ssr/ssr.js)")
+	bundleFlag := flag.String("bundle", "", "beastjs SSR IIFE path (default: ../ssr-beastjs/.build/ssr/ssr.js)")
 	modeFlag := flag.String("mode", "latency", "latency | throughput | both")
 	// -1 = pick by mode (latency→1, throughput→0/GOMAXPROCS). 0 = library default GOMAXPROCS.
-	poolFlag := flag.Int("pool", -1, "ssr/slowjs PoolSize (-1=mode default, 0=GOMAXPROCS, N=fixed)")
+	poolFlag := flag.Int("pool", -1, "ssr/beastjs PoolSize (-1=mode default, 0=GOMAXPROCS, N=fixed)")
 	workersFlag := flag.Int("workers", 0, "throughput concurrent workers (0 = GOMAXPROCS)")
 	flag.Parse()
 
@@ -51,7 +51,7 @@ func main() {
 	}
 	bundle := *bundleFlag
 	if bundle == "" {
-		bundle = defaultSlowjsBundle(root)
+		bundle = defaultBeastjsBundle(root)
 	}
 
 	modes, err := parseModes(*modeFlag)
@@ -62,8 +62,8 @@ func main() {
 	workers := resolveWorkers(*workersFlag)
 
 	if *engineFlag == "all" && *isolated {
-		fmt.Printf("# SSR comparison: slowjs (`ssr/slowjs`) vs Node (`ssr/nodejs`)\n\n")
-		fmt.Printf("- slowjs bundle: `%s`\n", bundle)
+		fmt.Printf("# SSR comparison: beastjs (`ssr/beastjs`) vs Node (`ssr/nodejs`)\n\n")
+		fmt.Printf("- beastjs bundle: `%s`\n", bundle)
 		fmt.Printf("- node: `examples/ssr-node` → `node .build/ssr/app.js` via `ssr/nodejs.Gateway`\n")
 		fmt.Printf("- page: Index / %d warmup + %d timed renders\n", *warmup, *iters)
 		fmt.Printf("- go: %s %s/%s GOMAXPROCS=%d\n", runtime.Version(), runtime.GOOS, runtime.GOARCH, runtime.GOMAXPROCS(0))
@@ -75,10 +75,10 @@ func main() {
 			if mode == "latency" {
 				fmt.Printf("## Mode: latency (sequential Dispatch, pool default 1)\n\n")
 			} else {
-				fmt.Printf("## Mode: throughput (%d concurrent workers, slowjs pool default GOMAXPROCS)\n\n", workers)
+				fmt.Printf("## Mode: throughput (%d concurrent workers, beastjs pool default GOMAXPROCS)\n\n", workers)
 			}
 			var rows []benchRow
-			for _, name := range []string{"slowjs", "node"} {
+			for _, name := range []string{"beastjs", "node"} {
 				r, err := runIsolated(name, bundle, mode, *warmup, *iters, pool, workers)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "%s/%s: %v\n", mode, name, err)
@@ -158,8 +158,8 @@ func resolveWorkers(n int) int {
 
 func engineFor(name, root, bundle string, poolSize int) Engine {
 	switch name {
-	case "slowjs":
-		return newSlowjsEngine(root, bundle, poolSize)
+	case "beastjs":
+		return newBeastjsEngine(root, bundle, poolSize)
 	case "node":
 		return newNodeEngine(root)
 	default:
@@ -190,7 +190,7 @@ func openEngine(eng Engine, r *benchRow) bool {
 		return false
 	}
 	r.init = time.Since(t0)
-	if s, ok := eng.(*slowjsEngine); ok && s.gateway != nil {
+	if s, ok := eng.(*beastjsEngine); ok && s.gateway != nil {
 		r.poolSize = s.gateway.PoolSize()
 	}
 	return true
@@ -430,7 +430,7 @@ func trimSpaceBytes(b []byte) []byte {
 }
 
 func poolLabel(r benchRow) string {
-	if r.name == "slowjs" && r.poolSize > 0 {
+	if r.name == "beastjs" && r.poolSize > 0 {
 		return fmt.Sprintf("%d", r.poolSize)
 	}
 	return "—"
@@ -484,9 +484,9 @@ func printLatency(rows []benchRow) {
 			r.bodyLen,
 		)
 	}
-	fmt.Printf("\n- **Go MaxRSS**: peak RSS via `Getrusage` (includes VM pool for slowjs; harness-only for node).\n")
+	fmt.Printf("\n- **Go MaxRSS**: peak RSS via `Getrusage` (includes VM pool for beastjs; harness-only for node).\n")
 	fmt.Printf("- **Node RSS**: `process.memoryUsage().rss` via preload `:13715/__mem`.\n")
-	fmt.Printf("- **footprint≈**: slowjs = Go MaxRSS; node = Go MaxRSS + Node RSS.\n")
+	fmt.Printf("- **footprint≈**: beastjs = Go MaxRSS; node = Go MaxRSS + Node RSS.\n")
 	fmt.Printf("- Node latency includes localhost HTTP to the SSR server.\n\n")
 }
 
@@ -523,7 +523,7 @@ func printThroughput(rows []benchRow) {
 	}
 	fmt.Printf("\n- **rps**: timed renders / wall-clock (parallel workers).\n")
 	fmt.Printf("- **avg/p50/…**: per-render latency under concurrent load.\n")
-	fmt.Printf("- slowjs pool defaults to GOMAXPROCS in this mode; Node is one HTTP SSR process.\n\n")
+	fmt.Printf("- beastjs pool defaults to GOMAXPROCS in this mode; Node is one HTTP SSR process.\n\n")
 }
 
 type stats struct {
@@ -573,26 +573,26 @@ func printRecommendation(latency, throughput []benchRow) {
 	if slowL != nil && nodeL != nil && slowL.openErr == nil && nodeL.openErr == nil && slowL.renderErr == nil && nodeL.renderErr == nil {
 		slowAvg := summarize(slowL.latencies).avg
 		nodeAvg := summarize(nodeL.latencies).avg
-		fmt.Printf("- **Latency (avg, sequential)**: slowjs=%s, node=%s (%.2fx).\n",
+		fmt.Printf("- **Latency (avg, sequential)**: beastjs=%s, node=%s (%.2fx).\n",
 			slowAvg.Round(time.Microsecond), nodeAvg.Round(time.Microsecond), float64(nodeAvg)/float64(slowAvg))
-		fmt.Printf("- **Memory (latency run)**: slowjs MaxRSS=%s; node MaxRSS+NodeRSS=%s+%s.\n",
+		fmt.Printf("- **Memory (latency run)**: beastjs MaxRSS=%s; node MaxRSS+NodeRSS=%s+%s.\n",
 			humanBytes(slowL.selfRSS), humanBytes(nodeL.selfRSS), humanBytes(nodeL.extraRSS))
 	}
 	slowT, nodeT := findEngines(throughput)
 	if slowT != nil && nodeT != nil && slowT.openErr == nil && nodeT.openErr == nil && slowT.renderErr == nil && nodeT.renderErr == nil {
-		fmt.Printf("- **Throughput**: slowjs=%.0f rps (pool=%d, workers=%d), node=%.0f rps (workers=%d) (%.2fx).\n",
+		fmt.Printf("- **Throughput**: beastjs=%.0f rps (pool=%d, workers=%d), node=%.0f rps (workers=%d) (%.2fx).\n",
 			rps(*slowT), slowT.poolSize, slowT.workers, rps(*nodeT), nodeT.workers, rps(*slowT)/rps(*nodeT))
-		fmt.Printf("- **Memory (throughput run)**: slowjs MaxRSS=%s; node footprint≈%s.\n",
+		fmt.Printf("- **Memory (throughput run)**: beastjs MaxRSS=%s; node footprint≈%s.\n",
 			humanBytes(slowT.selfRSS), humanBytes(footprint(*nodeT)))
 	}
-	fmt.Printf("- **Deploy shape**: slowjs = one Go binary; node = Go + Node SSR process.\n\n")
-	fmt.Printf("**Recommendation**: For inertia-echo React SSR, prefer **slowjs** when you want in-process SSR without a Node sidecar; keep **ssr-node** when you want the official Inertia/Node SSR path (full Node API surface, Vite `--ssr`).\n")
+	fmt.Printf("- **Deploy shape**: beastjs = one Go binary; node = Go + Node SSR process.\n\n")
+	fmt.Printf("**Recommendation**: For inertia-echo React SSR, prefer **beastjs** when you want in-process SSR without a Node sidecar; keep **ssr-node** when you want the official Inertia/Node SSR path (full Node API surface, Vite `--ssr`).\n")
 }
 
 func findEngines(rows []benchRow) (slow, node *benchRow) {
 	for i := range rows {
 		switch rows[i].name {
-		case "slowjs":
+		case "beastjs":
 			slow = &rows[i]
 		case "node":
 			node = &rows[i]

@@ -384,8 +384,8 @@ Other examples:
 
 - [`examples/notes`](./examples/notes) — authenticated sample app
 - [`examples/ssr-node`](./examples/ssr-node) — SSR via [`ssr/nodejs`](./ssr/nodejs) (Node SSR server)
-- [`examples/ssr-slowjs`](./examples/ssr-slowjs) — SSR via [`ssr/slowjs`](./ssr/slowjs) (in-process [slowjs](https://github.com/liustack/slowjs))
-- [`examples/ssr-bench`](./examples/ssr-bench) — compare `ssr-slowjs` vs `ssr-node` latency/memory
+- [`examples/ssr-beastjs`](./examples/ssr-beastjs) — SSR via [`ssr/beastjs`](./ssr/beastjs) (in-process [beastjs](https://github.com/liustack/beastjs))
+- [`examples/ssr-bench`](./examples/ssr-bench) — compare `ssr-beastjs` vs `ssr-node` latency/memory
 
 ## Architecture
 
@@ -941,7 +941,7 @@ SSR is pluggable through the [`SsrGateway`](https://pkg.go.dev/github.com/kohkim
 | Package | Role |
 |---|---|
 | [`ssr/nodejs`](./ssr/nodejs) | HTTP client for a remote Node SSR server |
-| [`ssr/slowjs`](./ssr/slowjs) | In-process SSR via [liustack/slowjs](https://github.com/liustack/slowjs) |
+| [`ssr/beastjs`](./ssr/beastjs) | In-process SSR via [liustack/beastjs](https://github.com/liustack/beastjs) |
 
 #### Node SSR (HTTP)
 
@@ -953,12 +953,12 @@ renderer.SsrGateway = ssrnodejs.NewGateway()
 
 See [`examples/ssr-node`](./examples/ssr-node).
 
-#### In-process SSR with slowjs
+#### In-process SSR with beastjs
 
 ```go
-import ssrslowjs "github.com/kohkimakimoto/inertia-echo/v5/ssr/slowjs"
+import ssrbeastjs "github.com/kohkimakimoto/inertia-echo/v5/ssr/beastjs"
 
-gateway, err := ssrslowjs.New(".build/ssr/ssr.js")
+gateway, err := ssrbeastjs.New(".build/ssr/ssr.js")
 if err != nil {
 	return err
 }
@@ -966,7 +966,7 @@ defer gateway.Close()
 renderer.SsrGateway = gateway
 ```
 
-The JS side is a thin `renderPage(page) -> { head, body }` IIFE (`vite build --mode ssr`), not the official `vite build --ssr` Node server. Details: [`ssr/slowjs/README.md`](./ssr/slowjs/README.md). Working app: [`examples/ssr-slowjs`](./examples/ssr-slowjs).
+The JS side is a thin `renderPage(page) -> { head, body }` IIFE (`vite build --mode ssr`), not the official `vite build --ssr` Node server. Details: [`ssr/beastjs/README.md`](./ssr/beastjs/README.md). Working app: [`examples/ssr-beastjs`](./examples/ssr-beastjs).
 
 Unused gateway packages are not linked into your binary; import only what you use.
 

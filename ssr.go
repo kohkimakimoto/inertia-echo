@@ -10,7 +10,7 @@ import (
 //
 // Built-in implementations:
 //   - [github.com/kohkimakimoto/inertia-echo/v5/ssr/nodejs] — HTTP client for a Node SSR server
-//   - [github.com/kohkimakimoto/inertia-echo/v5/ssr/slowjs] — in-process slowjs VM
+//   - [github.com/kohkimakimoto/inertia-echo/v5/ssr/beastjs] — in-process beastjs VM
 //
 // Contract:
 //   - (resp, nil)  — SSR HTML
