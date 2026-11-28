@@ -4,7 +4,7 @@ go 1.26.6
 
 require (
 	github.com/labstack/echo/v5 v5.4.0
-	github.com/liustack/slowjs v0.31.10
+	github.com/liustack/beastjs v0.33.4
 )
 
 require (

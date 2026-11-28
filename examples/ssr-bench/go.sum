@@ -2,8 +2,8 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/labstack/echo/v5 v5.4.0 h1:iY674460IvSmUcj7MziL3YrgyTClghz5BpdZoKiGxR4=
 github.com/labstack/echo/v5 v5.4.0/go.mod h1:4iEGNQiPPZnkfYpNR/L6fINd3NLiGWUD5+eBotFALas=
-github.com/liustack/slowjs v0.31.10 h1:8QcZUc+N9ILG0gwR+RjC2U45N9l3SxROQT7CgpJnwC0=
-github.com/liustack/slowjs v0.31.10/go.mod h1:06sZhwh1lxYPVmI7bK4oKFX1MBegSuQAOJO5M/Gzuzc=
+github.com/liustack/beastjs v0.33.4 h1:fspxazxGauYMXwqCeT88wSzmRC5gbqijEMyd9iTwKXM=
+github.com/liustack/beastjs v0.33.4/go.mod h1:UUPBm0f2zGsVKeE7lEatpolCMckHyVGtIQcgbLoNE+8=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=

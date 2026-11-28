@@ -1,4 +1,4 @@
-package slowjs
+package beastjs
 
 import (
 	"context"
@@ -11,19 +11,19 @@ import (
 	"time"
 
 	inertia "github.com/kohkimakimoto/inertia-echo/v5"
-	slowjsvm "github.com/liustack/slowjs"
-	"github.com/liustack/slowjs/intl"
-	"github.com/liustack/slowjs/temporal"
-	"github.com/liustack/slowjs/url"
+	beastjsvm "github.com/liustack/beastjs"
+	"github.com/liustack/beastjs/intl"
+	"github.com/liustack/beastjs/temporal"
+	"github.com/liustack/beastjs/url"
 )
 
 //go:embed polyfill.js
 var defaultPolyfillJS string
 
-// Gateway runs a thin Inertia SSR IIFE inside a pool of slowjs VMs.
+// Gateway runs a thin Inertia SSR IIFE inside a pool of beastjs VMs.
 // It implements [inertia.SsrGateway] without Node or HTTP.
 //
-// A slowjs VM is not safe for concurrent goroutines. The gateway keeps a fixed
+// A beastjs VM is not safe for concurrent goroutines. The gateway keeps a fixed
 // pool and hands out one VM per Dispatch via a buffered channel (acquire /
 // release). PoolSize 1 matches a single locked VM: at most one render at a time.
 type Gateway struct {
@@ -37,7 +37,7 @@ type Gateway struct {
 }
 
 type worker struct {
-	vm *slowjsvm.VM
+	vm *beastjsvm.VM
 }
 
 type ssrResult struct {
@@ -47,7 +47,7 @@ type ssrResult struct {
 
 // Config configures [New] / [NewFromSource]. Zero values mean defaults.
 type Config struct {
-	// MemoryLimit is the slowjs heap limit in bytes per VM. Default: 128 MiB.
+	// MemoryLimit is the beastjs heap limit in bytes per VM. Default: 128 MiB.
 	MemoryLimit uintptr
 	// EvalTimeout bounds a single Eval/Call. Default: 5s.
 	EvalTimeout time.Duration
@@ -80,16 +80,16 @@ func (c Config) withDefaults() Config {
 	return c
 }
 
-// New loads an SSR IIFE from bundlePath into a pool of slowjs VMs.
+// New loads an SSR IIFE from bundlePath into a pool of beastjs VMs.
 func New(bundlePath string, cfg ...Config) (*Gateway, error) {
 	src, err := os.ReadFile(bundlePath)
 	if err != nil {
-		return nil, fmt.Errorf("ssr/slowjs: read bundle: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: read bundle: %w", err)
 	}
 	return NewFromSource(string(src), cfg...)
 }
 
-// NewFromSource evaluates bundleJS (IIFE source) in a pool of slowjs VMs.
+// NewFromSource evaluates bundleJS (IIFE source) in a pool of beastjs VMs.
 func NewFromSource(bundleJS string, cfg ...Config) (*Gateway, error) {
 	var c Config
 	if len(cfg) > 0 {
@@ -115,37 +115,37 @@ func NewFromSource(bundleJS string, cfg ...Config) (*Gateway, error) {
 }
 
 func (g *Gateway) newWorker() (*worker, error) {
-	vm, err := slowjsvm.NewVM()
+	vm, err := beastjsvm.NewVM()
 	if err != nil {
-		return nil, fmt.Errorf("ssr/slowjs: new vm: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: new vm: %w", err)
 	}
 	vm.SetMemoryLimit(g.cfg.MemoryLimit)
 	if err := vm.SetEvalTimeout(g.cfg.EvalTimeout); err != nil {
 		vm.Close()
-		return nil, fmt.Errorf("ssr/slowjs: set timeout: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: set timeout: %w", err)
 	}
 
-	// Go-implemented Web APIs (same building blocks slowjs/tifa.Register uses,
+	// Go-implemented Web APIs (same building blocks beastjs/tifa.Register uses,
 	// without tifa's React acceleration hooks). Order matches tifa.Register.
 	if err := url.Register(vm); err != nil {
 		vm.Close()
-		return nil, fmt.Errorf("ssr/slowjs: url.Register: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: url.Register: %w", err)
 	}
 	if err := intl.Register(vm); err != nil {
 		vm.Close()
-		return nil, fmt.Errorf("ssr/slowjs: intl.Register: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: intl.Register: %w", err)
 	}
 	if err := temporal.Register(vm); err != nil {
 		vm.Close()
-		return nil, fmt.Errorf("ssr/slowjs: temporal.Register: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: temporal.Register: %w", err)
 	}
-	if _, err := vm.Eval(g.cfg.Polyfill, slowjsvm.EvalGlobal); err != nil {
+	if _, err := vm.Eval(g.cfg.Polyfill, beastjsvm.EvalGlobal); err != nil {
 		vm.Close()
-		return nil, fmt.Errorf("ssr/slowjs: eval polyfill: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: eval polyfill: %w", err)
 	}
-	if _, err := vm.Eval(g.bundle, slowjsvm.EvalGlobal); err != nil {
+	if _, err := vm.Eval(g.bundle, beastjsvm.EvalGlobal); err != nil {
 		vm.Close()
-		return nil, fmt.Errorf("ssr/slowjs: eval bundle: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: eval bundle: %w", err)
 	}
 	return &worker{vm: vm}, nil
 }
@@ -178,7 +178,7 @@ func (g *Gateway) acquire(ctx context.Context) (*worker, error) {
 	}
 	select {
 	case <-g.closed:
-		return nil, fmt.Errorf("ssr/slowjs: gateway closed")
+		return nil, fmt.Errorf("ssr/beastjs: gateway closed")
 	default:
 	}
 
@@ -187,15 +187,15 @@ func (g *Gateway) acquire(ctx context.Context) (*worker, error) {
 	case w, ok := <-g.pool:
 		if !ok || w == nil {
 			g.inflight.Done()
-			return nil, fmt.Errorf("ssr/slowjs: gateway closed")
+			return nil, fmt.Errorf("ssr/beastjs: gateway closed")
 		}
 		return w, nil
 	case <-ctx.Done():
 		g.inflight.Done()
-		return nil, fmt.Errorf("ssr/slowjs: wait for vm: %w", ctx.Err())
+		return nil, fmt.Errorf("ssr/beastjs: wait for vm: %w", ctx.Err())
 	case <-g.closed:
 		g.inflight.Done()
-		return nil, fmt.Errorf("ssr/slowjs: gateway closed")
+		return nil, fmt.Errorf("ssr/beastjs: gateway closed")
 	}
 }
 
@@ -228,10 +228,10 @@ func requestContext(ctx *inertia.RenderContext) context.Context {
 // Dispatch renders the Inertia page to HTML via globalThis.renderPage.
 func (g *Gateway) Dispatch(ctx *inertia.RenderContext) (*inertia.SsrResponse, error) {
 	if g == nil {
-		return nil, fmt.Errorf("ssr/slowjs: nil gateway")
+		return nil, fmt.Errorf("ssr/beastjs: nil gateway")
 	}
 	if ctx == nil || ctx.Page == nil {
-		return nil, fmt.Errorf("ssr/slowjs: render context or page is nil")
+		return nil, fmt.Errorf("ssr/beastjs: render context or page is nil")
 	}
 	if ctx.Inertia != nil && !ctx.Inertia.SsrEnabled() {
 		return nil, nil
@@ -246,28 +246,28 @@ func (g *Gateway) Dispatch(ctx *inertia.RenderContext) (*inertia.SsrResponse, er
 	raw, err := w.vm.Call("renderPage", ctx.Page)
 	if err != nil {
 		// A killed VM is only good for Close; replace it before returning to the pool.
-		if errors.Is(err, slowjsvm.ErrKilled) {
+		if errors.Is(err, beastjsvm.ErrKilled) {
 			w.close()
 			nw, nerr := g.newWorker()
 			if nerr != nil {
 				w = nil // release only Done(); do not put a dead VM back
-				return nil, fmt.Errorf("ssr/slowjs: renderPage: %w (replace vm: %v)", err, nerr)
+				return nil, fmt.Errorf("ssr/beastjs: renderPage: %w (replace vm: %v)", err, nerr)
 			}
 			w = nw
 		}
-		return nil, fmt.Errorf("ssr/slowjs: renderPage: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: renderPage: %w", err)
 	}
-	obj, ok := raw.(*slowjsvm.Object)
+	obj, ok := raw.(*beastjsvm.Object)
 	if !ok {
-		return nil, fmt.Errorf("ssr/slowjs: renderPage returned %T, want object", raw)
+		return nil, fmt.Errorf("ssr/beastjs: renderPage returned %T, want object", raw)
 	}
 
 	var out ssrResult
 	if err := obj.Into(&out); err != nil {
-		return nil, fmt.Errorf("ssr/slowjs: decode result: %w", err)
+		return nil, fmt.Errorf("ssr/beastjs: decode result: %w", err)
 	}
 	if out.Body == "" {
-		return nil, fmt.Errorf("ssr/slowjs: empty body")
+		return nil, fmt.Errorf("ssr/beastjs: empty body")
 	}
 	return &inertia.SsrResponse{Head: out.Head, Body: out.Body}, nil
 }

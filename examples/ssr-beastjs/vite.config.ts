@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // One config, two builds — same idea as examples/ssr-node's isSsrBuild branch.
 // Official Node SSR uses `vite build --ssr` (isSsrBuild). This PoC cannot:
-// slowjs needs a client-environment IIFE of ssr.tsx, not Vite's Node SSR graph.
+// beastjs needs a client-environment IIFE of ssr.tsx, not Vite's Node SSR graph.
 // So the switch is `--mode ssr` instead of `--ssr`.
 export default defineConfig(({ mode }) => {
   const isSsr = mode === 'ssr'
@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
     build: {
       manifest: isSsr ? false : 'manifest.json',
       outDir: isSsr ? '.build/ssr' : 'resources/public/build',
-      // slowjs Eval needs one self-contained IIFE (React+Inertia inlined).
+      // beastjs Eval needs one self-contained IIFE (React+Inertia inlined).
       // Code-splitting is not an option, so raise the default 500 kB warn limit.
       chunkSizeWarningLimit: isSsr ? 2000 : undefined,
       rollupOptions: isSsr
@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
               format: 'iife',
               entryFileNames: 'ssr.js',
               inlineDynamicImports: true,
-              name: 'InertiaSlowSSR',
+              name: 'InertiaBeastSSR',
             },
           }
         : {

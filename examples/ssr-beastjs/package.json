@@ -1,5 +1,5 @@
 {
-  "name": "ssr-slowjs",
+  "name": "ssr-beastjs",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "clean": "rm -rf resources/public/build && rm -rf .build && rm -rf app"
   },
   "license": "ISC",
-  "description": "Inertia SSR inside the Go process via inertia-echo/v5/ssr/slowjs",
+  "description": "Inertia SSR inside the Go process via inertia-echo/v5/ssr/beastjs",
   "devDependencies": {
     "@inertiajs/react": "3.7.0",
     "@types/react": "^19.1.8",
